@@ -1,414 +1,291 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Manager - Team Shifts</title>
-
-<style>
-    /* GLOBAL RESET & FONTS */
-    * { box-sizing: border-box; }
-
-    body {
-        font-family: "Ford Antenna", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        background: #f0f2f5;
-        padding: 20px;
-        margin: 0;
-        min-height: 100vh;
-    }
-
-    /* WIDGET CONTAINER */
-    .widget {
-        width: 100%;
-        max-width: 480px;
-        margin: 0 auto;
-        background: #ffffff;
-        border-radius: 8px;
-        padding: 16px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        border-top: 6px solid #003478; /* Ford Trustmark Blue */
-        overflow: visible; 
-    }
-
-    h2 {
-        margin: 0 0 4px 0;
-        text-align: center;
-        color: #003478;
-        font-weight: 700;
-        letter-spacing: -0.5px;
-    }
-
-    .date-range {
-        text-align: center;
-        font-weight: 500;
-        margin-bottom: 12px;
-        color: #555;
-        font-size: 14px;
-    }
-
-    /* NAV & WEEK DAYS */
-    .nav-arrows {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 8px;
-        font-size: 18px;
-        padding: 0 8px;
-        color: #003478;
-        font-weight: bold;
-        cursor: pointer;
-    }
-
-    .week-days {
-        display: flex;
-        justify-content: space-between;
-        gap: 4px;
-        margin-bottom: 16px;
-        font-size: 12px;
-        color: #666;
-    }
-
-    .week-days div {
-        flex: 1;
-        text-align: center;
-        padding: 8px 0;
-        border-radius: 4px;
-        background: #f9f9f9;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .week-days .active {
-        background: #003478;
-        color: white;
-        font-weight: 600;
-    }
-
-    .summary {
-        display: flex;
-        justify-content: space-around;
-        background: #eef4ff;
-        padding: 10px;
-        border-radius: 6px;
-        margin-bottom: 16px;
-        font-size: 14px;
-        font-weight: 600;
-        color: #003478;
-        border: 1px solid #dae7ff;
-    }
-
-    .day-label {
-        margin-top: 12px;
-        margin-bottom: 6px;
-        font-weight: 700;
-        color: #333;
-        font-size: 13px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    /* SHIFT CARD STYLING */
-    .shift-card {
-        background: white;
-        padding: 14px;
-        border-radius: 6px;
-        border: 1px solid #e0e0e0;
-        border-left: 5px solid #ccc; /* Default gray for normal shifts */
-        margin-bottom: 12px;
-        position: relative;
-        transition: all 0.3s ease;
-    }
-
-    /* Specific Border Colors for Context */
-    .shift-card.active-shift { border-left-color: #003478; } 
-    .shift-card.request-state { border-left-color: #fca311; background-color: #fffdf5; } 
-    .shift-card.approved-state { border-left-color: #2e7d32; background-color: #f6fff6; } 
-
-    .shift-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: start;
-        margin-bottom: 6px;
-    }
-
-    .employee-name {
-        font-size: 16px;
-        font-weight: 700;
-        color: #111;
-    }
-
-    .shift-time {
-        font-size: 13px;
-        color: #555;
-        font-weight: 600;
-    }
-
-    /* BADGE */
-    .badge {
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        padding: 3px 6px;
-        border-radius: 12px;
-        background: #eee;
-        color: #555;
-    }
-    .badge.pending { background: #fca311; color: #000; }
-    .badge.approved { background: #2e7d32; color: #fff; }
-
-    .shift-role {
-        font-size: 14px;
-        font-weight: 600;
-        color: #003478;
-        margin-bottom: 4px;
-    }
-
-    .shift-location {
-        font-size: 13px;
-        color: #555;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-    }
-
-    /* PROPOSED SWAP SECTION */
-    .swap-proposal {
-        margin-top: 10px;
-        padding: 10px;
-        background: rgba(255,255,255,0.6);
-        border: 1px dashed #999;
-        border-radius: 4px;
-        font-size: 13px;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rippling Dashboard</title>
     
-    .swap-proposal strong { color: #003478; }
-
-    /* ACTION BUTTONS */
-    .actions-row {
-        display: flex;
-        gap: 10px;
-        margin-top: 12px;
-    }
-
-    .action-btn {
-        flex: 1;
-        padding: 10px;
-        font-size: 14px;
-        font-weight: 600;
-        border-radius: 4px;
-        cursor: pointer;
-        transition: all 0.2s;
-        border: none;
-    }
-
-    .btn-approve {
-        background: #003478;
-        color: white;
-    }
-    .btn-approve:hover { background: #002a61; }
-
-    .btn-reject {
-        background: white;
-        color: #d32f2f;
-        border: 1px solid #d32f2f;
-    }
-    .btn-reject:hover { background: #fee; }
-
-    /* Hide buttons when not in request state */
-    .shift-card:not(.request-state) .actions-row { display: none; }
-    .shift-card:not(.request-state) .swap-proposal { display: none; }
-
-    /* TOAST */
-    #toast {
-        visibility: hidden;
-        min-width: 250px;
-        background-color: #2e7d32;
-        color: #fff;
-        text-align: center;
-        border-radius: 4px;
-        padding: 16px;
-        position: fixed;
-        left: 50%;
-        bottom: 30px;
-        transform: translateX(-50%);
-        z-index: 9999;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-        font-size: 15px;
-        font-weight: 600;
-        opacity: 0;
-        transition: opacity 0.5s, bottom 0.5s;
-    }
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
     
-    #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
-    #toast.error { background-color: #d32f2f; }
+    <!-- Load React -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- Load Babel to translate React JSX into standard JavaScript in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-</style>
+    <!-- Load Inter Font to match Rippling -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    </style>
 </head>
-
-<body>
-
-<div class="widget">
-
-    <h2>Team Schedule</h2>
-    <div class="date-range">Nov 24 – Nov 30, 2025</div>
-
-    <div class="nav-arrows">
-        <span>&lsaquo; Prev</span>
-        <span>Next &rsaquo;</span>
-    </div>
-
-    <div class="week-days">
-        <div>Mo<br>24</div>
-        <div class="active">Tu<br>25</div>
-        <div>We<br>26</div>
-        <div>Th<br>27</div>
-        <div>Fr<br>28</div>
-        <div>Sa<br>29</div>
-        <div>Su<br>30</div>
-    </div>
-
-    <div class="summary">
-        <span>Team: A Crew</span>
-        <span>Requests: 1 Pending</span>
-    </div>
-
-    <div class="day-label">Tue, Nov 25</div>
+<body class="bg-[#F3F4F6] min-h-screen">
     
-    <div class="shift-card active-shift">
-        <div class="shift-header">
-            <div class="employee-name">J. Miller</div>
-            <div class="shift-time">06:00 – 16:30</div>
-        </div>
-        <div class="shift-role">Trim Assembly - Station 14</div>
-        <div class="shift-location">📍 Zone C, Dearborn Truck Plant</div>
-    </div>
+    <!-- This is where the React app will be injected -->
+    <div id="root"></div>
 
-    <div class="shift-card request-state" id="card-swap-1">
-        <div class="shift-header">
-            <div class="employee-name">K. Davis</div>
-            <span class="badge pending" id="badge-1">Action Required</span>
-        </div>
-        <div class="shift-role">Chassis Marriage - Line 2</div>
-        <div class="shift-location">📍 Zone B, Dearborn Truck Plant</div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
 
-        <div class="swap-proposal">
-            🔄 <strong>Swap Requested:</strong><br>
-            K. Davis wants to swap with <strong>R. Sanchez</strong> (Floater).
-        </div>
+        // --- Inline SVG Icons (Replacing Lucide-React for pure HTML compatibility) ---
+        const Clock = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        );
+        const FileText = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+        );
+        const Shield = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2-1 4-2 7-2 2.89 0 4.789 1 6.994 2.18a1 1 0 0 1 .5.83V13z"/></svg>
+        );
+        const Download = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        );
+        const ChevronRight = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"/></svg>
+        );
+        const CheckCircle2 = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        );
+        const AlertCircle = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+        );
 
-        <div class="actions-row">
-            <button class="action-btn btn-reject" onclick="handleDecision('card-swap-1', 'rejected')">Reject</button>
-            <button class="action-btn btn-approve" onclick="handleDecision('card-swap-1', 'approved')">Approve Swap</button>
-        </div>
-    </div>
+        // --- App Components ---
+        const Card = ({ title, icon: Icon, children, action }) => (
+          <div className="bg-white rounded-lg border border-[#E5E7EB] shadow-sm flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#F3F4F6] flex justify-between items-center bg-[#F9FAFB]">
+              <div className="flex items-center space-x-2.5">
+                <Icon size={18} className="text-[#6B7280]" />
+                <h2 className="text-[15px] font-semibold text-[#374151]">{title}</h2>
+              </div>
+              {action && (
+                <button 
+                  onClick={() => window.open('https://app.rippling.com/dashboard', '_blank')}
+                  className="text-[13px] font-medium text-[#2563EB] hover:text-[#1D4ED8] transition-colors"
+                >
+                  {action}
+                </button>
+              )}
+            </div>
+            <div className="p-5 flex-1 flex flex-col">
+              {children}
+            </div>
+          </div>
+        );
 
-    <div class="day-label">Wed, Nov 26</div>
+        const TimeClockWidget = () => {
+          const [isClockedIn, setIsClockedIn] = useState(false);
+          const [clockInTime, setClockInTime] = useState(null);
+          const [elapsedTime, setElapsedTime] = useState(0);
 
-    <div class="shift-card active-shift">
-        <div class="shift-header">
-            <div class="employee-name">R. Sanchez</div>
-            <div class="shift-time">06:00 – 16:30</div>
-        </div>
-        <div class="shift-role">Floater / Relief</div>
-        <div class="shift-location">📍 Various Zones</div>
-    </div>
-
-</div>
-
-<div id="toast">Action Saved</div>
-
-<script>
-async function handleDecision(cardId, decision) {
-    const card = document.getElementById(cardId);
-    const badge = document.getElementById("badge-1");
-
-    if (decision === 'approved') {
-        // Visual Update for Approval
-        card.classList.remove("request-state");
-        card.classList.add("approved-state");
-        
-        // Update Content to reflect the new reality
-        badge.className = "badge approved";
-        badge.innerText = "Swap Finalized";
-        
-        // Change the employee name to the new person
-        const nameDiv = card.querySelector(".employee-name");
-        nameDiv.innerText = "R. Sanchez"; // The person who took the shift
-        
-        showToast("Swap Approved & Schedule Updated");
-        
-        // Send Notification to original employee
-        await sendNotification("Your shift swap with R. Sanchez was Approved!", "Swap Approved");
-        
-    } else {
-        // Visual Update for Rejection
-        card.classList.remove("request-state");
-        card.classList.add("active-shift"); // Revert to normal
-        
-        badge.style.display = 'none'; // Hide badge
-        
-        showToast("Request Rejected", "error");
-
-        // Send Notification
-        await sendNotification("Your shift swap request was declined.", "Swap Declined");
-    }
-}
-
-function showToast(message, type = 'success') {
-    const toast = document.getElementById("toast");
-    toast.innerText = message;
-    toast.className = "show";
-    if(type === 'error') toast.classList.add("error");
-    
-    setTimeout(function(){ 
-        toast.className = toast.className.replace("show", ""); 
-        // Remove error class after hiding
-        setTimeout(() => toast.classList.remove("error"), 500);
-    }, 3000);
-}
-
-// MOCK NOTIFICATION SENDER (Original Payload Structure)
-async function sendNotification(messageText, titleText) {
-    const payload = {
-        // TARGET: Patrick (Employee)
-        "accessorIds": ["692f4f895645392f2317a142"], 
-        "channels": ["notificationCenter", "push"],
-        "content": {
-            "en_US": { "text": messageText },
-            "de_DE": { "text": messageText }
-        },
-        "image": {
-            "en_US": { 
-                "type": "image", 
-                "href": "https://raw.githubusercontent.com/ebwilk/Shift-Swap/refs/heads/main/Ford_logo_flat.svg.png", 
-                "width": 600,
-                "height": 400 
-            },
-            "de_DE": { 
-                "type": "image", 
-                "href": "https://raw.githubusercontent.com/ebwilk/Shift-Swap/refs/heads/main/Ford_logo_flat.svg.png", 
-                "width": 600,
-                "height": 400 
+          useEffect(() => {
+            let interval;
+            if (isClockedIn) {
+              interval = setInterval(() => {
+                setElapsedTime(Math.floor((Date.now() - clockInTime) / 1000));
+              }, 1000);
+            } else {
+              setElapsedTime(0);
             }
-        },
-        "link": "https://app.staffbase.com/content/page/6914e3ecd5cde774c74364f1"
-    };
+            return () => clearInterval(interval);
+          }, [isClockedIn, clockInTime]);
 
-    console.log("Sending Notification Payload:", payload);
+          const handleToggleClock = () => {
+            if (!isClockedIn) {
+              setClockInTime(Date.now());
+              setIsClockedIn(true);
+            } else {
+              setIsClockedIn(false);
+              setClockInTime(null);
+            }
+          };
 
-    try {
-        await fetch("https://app.staffbase.com/api/branch/notifications", {
-            method: "POST",
-            headers: {
-                "Authorization":"Basic NjkzMWUzM2EyYWU0NGMxZWE4ZTI4NTY2OkMqTnQ2YSRJNWF5RzF0dkR1a0hFdW0hbGFEMTRsZk1+S185ITcxQ09jV1Jsb3ctJmpDczMrKmFveXdRSikyLXU=",
-                "Content-Type":"application/json"
-            },
-            body: JSON.stringify(payload)
-        });
-    } catch (e) {
-        console.error("Mock API error:", e);
-    }
-}
-</script>
+          const formatTime = (totalSeconds) => {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+          };
 
+          return (
+            <div className="flex flex-col items-center justify-center h-full py-4 space-y-8">
+              <div className="text-center space-y-1">
+                <div className="text-[40px] font-medium text-[#111827] tabular-nums tracking-tight font-mono">
+                  {isClockedIn ? formatTime(elapsedTime) : '00:00:00'}
+                </div>
+                <p className="text-[13px] text-[#6B7280] font-medium">
+                  {isClockedIn ? 'Currently Clocked In' : 'Currently Clocked Out'}
+                </p>
+              </div>
+
+              <button
+                onClick={handleToggleClock}
+                className={`relative group flex items-center justify-center w-32 h-32 rounded-full transition-all shadow-md hover:shadow-lg ${
+                  isClockedIn 
+                    ? 'bg-[#DC2626] hover:bg-[#B91C1C]' 
+                    : 'bg-[#059669] hover:bg-[#047857]'
+                }`}
+              >
+                <div className={`absolute inset-0 rounded-full border-4 opacity-20 ${isClockedIn ? 'border-white' : 'border-white'}`}></div>
+                <span className="text-white font-semibold text-lg tracking-wide z-10">
+                  {isClockedIn ? 'CLOCK OUT' : 'CLOCK IN'}
+                </span>
+              </button>
+            </div>
+          );
+        };
+
+        const PayslipsWidget = () => {
+          const getRecentDate = (daysAgo) => {
+            const d = new Date();
+            d.setDate(d.getDate() - daysAgo);
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          };
+
+          const payslips = [
+            { id: 1, date: getRecentDate(5), amount: '$2,450.00', status: 'Paid' },
+            { id: 2, date: getRecentDate(20), amount: '$2,450.00', status: 'Paid' },
+            { id: 3, date: getRecentDate(35), amount: '$2,450.00', status: 'Paid' },
+          ];
+
+          return (
+            <div className="flex flex-col h-full justify-between">
+              <div className="space-y-1">
+                {payslips.map((slip) => (
+                  <div 
+                    key={slip.id} 
+                    onClick={() => window.open('https://app.rippling.com/payroll', '_blank')}
+                    className="flex items-center justify-between p-3 hover:bg-[#F9FAFB] rounded-md transition-colors group cursor-pointer border border-transparent"
+                  >
+                    <div className="flex items-center space-x-4">
+                      <div className="w-10 h-10 rounded-full bg-[#ECFDF5] flex items-center justify-center text-[#059669]">
+                        <FileText size={18} />
+                      </div>
+                      <div>
+                        <p className="text-[14px] font-semibold text-[#111827]">{slip.date}</p>
+                        <p className="text-[12px] text-[#6B7280]">{slip.status} • Direct Deposit</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-4">
+                      <span className="text-[15px] font-semibold text-[#111827]">{slip.amount}</span>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.open('https://app.rippling.com/payroll/payslips', '_blank');
+                        }}
+                        className="text-[#9CA3AF] hover:text-[#4B5563] opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Download size={18} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button 
+                onClick={() => window.open('https://app.rippling.com/payroll', '_blank')}
+                className="mt-4 w-full py-2 text-[13px] font-semibold text-[#374151] bg-white border border-[#D1D5DB] rounded hover:bg-[#F9FAFB] transition-colors shadow-sm"
+              >
+                View All History
+              </button>
+            </div>
+          );
+        };
+
+        const PoliciesWidget = () => {
+          const policies = [
+            { id: 1, title: '2026 Employee Handbook', required: true, completed: false },
+            { id: 2, title: 'Information Security Policy', required: true, completed: true },
+            { id: 3, title: 'Travel & Expense Guidelines', required: false, completed: false },
+          ];
+
+          return (
+            <div className="space-y-2.5">
+              {policies.map((policy) => (
+                <div 
+                  key={policy.id} 
+                  onClick={() => window.open('https://app.rippling.com/company/policies', '_blank')}
+                  className="flex items-start justify-between p-3 border border-[#E5E7EB] rounded-md hover:border-[#D1D5DB] hover:bg-[#F9FAFB] transition-all cursor-pointer group shadow-sm"
+                >
+                  <div className="flex items-start space-x-3">
+                    <div className="mt-0.5">
+                      {policy.completed ? (
+                        <CheckCircle2 size={16} className="text-[#059669]" />
+                      ) : policy.required ? (
+                        <AlertCircle size={16} className="text-[#D97706]" />
+                      ) : (
+                        <FileText size={16} className="text-[#9CA3AF]" />
+                      )}
+                    </div>
+                    <div>
+                      <p className={`text-[13px] font-medium leading-tight ${policy.completed ? 'text-[#6B7280]' : 'text-[#374151]'}`}>
+                        {policy.title}
+                      </p>
+                      {policy.required && !policy.completed && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#FEF3C7] text-[#B45309] mt-1.5 uppercase tracking-wider">
+                          Action Required
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <ChevronRight size={16} className="text-[#9CA3AF] group-hover:text-[#4B5563] transition-colors mt-0.5" />
+                </div>
+              ))}
+            </div>
+          );
+        };
+
+        const App = () => {
+          const urlParams = new URLSearchParams(window.location.search);
+          const employeeName = urlParams.get('name') || 'Alex';
+          
+          const hour = new Date().getHours();
+          const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+
+          return (
+            <div className="p-6 md:p-8">
+              <div className="max-w-5xl mx-auto space-y-6">
+                <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
+                  <div>
+                    <h1 className="text-[28px] font-bold text-[#111827] tracking-tight">{greeting}, {employeeName}</h1>
+                    <p className="text-[15px] text-[#6B7280] mt-1">Here's what's happening at your workspace today.</p>
+                  </div>
+                  <div className="text-[13px] text-[#6B7280] font-medium bg-white px-3 py-1.5 rounded-full border border-[#E5E7EB] shadow-sm">
+                    {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                  </div>
+                </header>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  <div className="lg:col-span-1">
+                    <Card title="Time & Attendance" icon={Clock}>
+                      <TimeClockWidget />
+                    </Card>
+                  </div>
+                  
+                  <div className="lg:col-span-2">
+                    <Card title="Recent Payslips" icon={FileText} action="Go to Payroll">
+                      <PayslipsWidget />
+                    </Card>
+                  </div>
+
+                  <div className="lg:col-span-1">
+                    <Card title="Company Policies" icon={Shield} action="View All">
+                      <PoliciesWidget />
+                    </Card>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // Render the app to the root div
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
 </body>
 </html>
